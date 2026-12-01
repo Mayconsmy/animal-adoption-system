@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Adoção de Animais — UFERSA APS</title>
+    <link rel="icon" type="image/png" th:href="@{/favicon.png}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f6; }
+        .navbar-brand { font-weight: 700; letter-spacing: 0.3px; display: flex; align-items: center; gap: 0.6rem; }
+        .brand-logo { width: 34px; height: 34px; background-color: #ffffff; border-radius: 50%; padding: 4px; object-fit: contain; }
+        .card { border-radius: 0.65rem; border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .badge-status { font-size: 0.8rem; padding: 0.4em 0.65em; }
+        .section-header { border-left: 4px solid #0d6efd; padding-left: 0.75rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<!-- Barra Superior com Identificação do Usuário Logado + Logout -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/">
+            <img th:src="@{/logo.png}" alt="Logo Abrigo" class="brand-logo">
+            <span>Sistema de Adoção de Animais — UFERSA</span>
+        </a>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <!-- Badge do Adotante Autenticado -->
+            <div th:if="${adotanteLogado != null}" class="text-white small d-flex align-items-center gap-2">
+                <span class="badge bg-primary">ADOTANTE</span>
+                <strong th:text="${adotanteLogado.nome}"></strong>
+                <span class="text-secondary" th:text="${'(' + adotanteLogado.email + ')'}"></span>
+            </div>
+
+            <!-- Badge do Funcionário / Administrador Autenticado -->
+            <div th:if="${funcionarioLogado != null}" class="text-white small d-flex align-items-center gap-2">
+                <span th:if="${funcionarioLogado.administrador}" class="badge bg-danger">ADMINISTRADOR</span>
+                <span th:unless="${funcionarioLogado.administrador}" class="badge bg-warning text-dark">FUNCIONÁRIO</span>
+                <strong th:text="${funcionarioLogado.nome}"></strong>
+                <span class="text-secondary" th:text="${'[' + funcionarioLogado.matricula + ' · ' + funcionarioLogado.cargo + ']'}"></span>
+            </div>
+
+            <!-- Botão Resetar Demo e Logout -->
+            <form th:action="@{/demo/reset}" method="post"
+                  onsubmit="return confirm('Restaurar o banco de dados para o estado inicial da demonstração (Seed)?');">
+                <button type="submit" class="btn btn-sm btn-outline-secondary text-light">Resetar Demo</button>
+            </form>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-sm btn-danger fw-semibold">Sair (Trocar Conta)</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+
+    <!-- Mensagens de Feedback / Violações de Regras de Negócio -->
+    <div th:if="${msgSucesso}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <strong>Sucesso:</strong> <span th:text="${msgSucesso}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${msgErro}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <strong>Violação de Regra de Negócio / Erro:</strong> <span th:text="${msgErro}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VISÃO 1: PORTAL DO ADOTANTE (Exibido somente quando ADOTANTE loga)  -->
+    <!-- Casos de Uso (UC01): Consultar Animais, Solicitar Adoção,           -->
+    <!-- Acompanhar Solicitação, Cancelar Solicitação, Manter Cadastro       -->
+    <!-- =================================================================== -->
+    <div th:if="${perfilLogado == 'ADOTANTE' and adotanteLogado != null}">
+
+        <!-- Cabeçalho de Status de Elegibilidade do Adotante -->
+        <div class="card p-3 mb-4 bg-white">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h5 class="mb-1 fw-bold">Olá, <span th:text="${adotanteLogado.nome}"></span>!</h5>
+                    <small class="text-muted">
+                        CPF: <strong th:text="${(adotanteLogado.cpf != null and !adotanteLogado.cpf.isBlank()) ? adotanteLogado.cpf : 'Não informado'}"></strong> ·
+                        Data de Nascimento: <strong th:text="${adotanteLogado.dataNascimento ?: 'Não informada'}"></strong> ·
+                        Telefone: <strong th:text="${(adotanteLogado.telefone != null and !adotanteLogado.telefone.isBlank()) ? adotanteLogado.telefone : 'Não informado'}"></strong> ·
+                        Endereço: <strong th:text="${(adotanteLogado.endereco != null and !adotanteLogado.endereco.isBlank()) ? adotanteLogado.endereco : 'Não informado'}"></strong>
+                    </small>
+                </div>
+                <div>
+                    <span th:class="${adotanteLogado.ehMaiorDeIdade() and adotanteLogado.possuiCadastroCompleto()} ? 'badge bg-success p-2' : 'badge bg-danger p-2'"
+                          th:text="${adotanteLogado.ehMaiorDeIdade() and adotanteLogado.possuiCadastroCompleto()} ? 'Cadastro Elegível para Adoção' : 'Pendência Cadastral / Menor de 18 anos (RN04)'">
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Catálogo e Filtro de Animais Disponíveis (Consultar Animais / Solicitar Adoção) -->
+        <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3 gap-2">
+                <h5 class="section-header mb-0">Animais Disponíveis para Adoção</h5>
+                <form th:action="@{/}" method="get" class="d-flex gap-2 align-items-center flex-wrap">
+                    <select name="especie" class="form-select form-select-sm" style="width: 170px;">
+                        <option value="">Todas as Espécies</option>
+                        <option th:each="esp : ${especies}" th:value="${esp}" th:text="${esp}"
+                                th:selected="${filtroEspecie != null and filtroEspecie.equalsIgnoreCase(esp)}"></option>
+                    </select>
+                    <select name="porte" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todos os Portes</option>
+                        <option th:each="p : ${portes}" th:value="${p}" th:text="${p}"
+                                th:selected="${filtroPorte == p}"></option>
+                    </select>
+                    <input type="number" name="idadeMax" min="0" class="form-control form-control-sm" style="width: 130px;"
+                           placeholder="Idade máx." th:value="${filtroIdadeMax}">
+                    <button type="submit" class="btn btn-sm btn-primary">Filtrar</button>
+                    <a href="/" class="btn btn-sm btn-outline-secondary">Limpar</a>
+                </form>
+            </div>
+
+            <div class="row g-3">
+                <div th:if="${#lists.isEmpty(animaisDisponiveis)}" class="col-12">
+                    <div class="alert alert-info mb-0">Nenhum animal com status <code>DISPONIVEL</code> encontrado para os filtros informados.</div>
+                </div>
+                <div class="col-md-4" th:each="animal : ${animaisDisponiveis}">
+                    <div class="card border h-100 p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h5 class="mb-0 fw-bold" th:text="${animal.nome}"></h5>
+                                <small class="text-muted" th:text="${animal.especie + ' · ' + animal.raca}"></small>
+                            </div>
+                            <span class="badge bg-success badge-status" th:text="${animal.status}"></span>
+                        </div>
+                        <p class="small text-secondary mb-2">
+                            <strong>Idade:</strong> <span th:text="${animal.idade + ' ano(s)'}"></span> ·
+                            <strong>Porte:</strong> <span th:text="${animal.porte}"></span> ·
+                            <strong>Sexo:</strong> <span th:text="${animal.sexo}"></span>
+                        </p>
+                        <p class="small flex-grow-1 mb-3" th:text="${animal.descricao}"></p>
+
+                        <form th:action="@{/adocoes/solicitar}" method="post">
+                            <input type="hidden" name="adotanteId" th:value="${adotanteLogado.id}">
+                            <input type="hidden" name="animalId" th:value="${animal.id}">
+                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
+                                Solicitar Adoção
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Minhas Solicitações e Atualização de Dados Cadastrais -->
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card p-4 h-100">
+                    <h5 class="section-header mb-3">Minhas Solicitações de Adoção</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-light">
+                            <tr>
+                                <th>#ID</th>
+                                <th>Animal</th>
+                                <th>Data da Solicitação</th>
+                                <th>Status</th>
+                                <th>Parecer / Justificativa</th>
+                                <th>Ação</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(minhasSolicitacoes)}">
+                                <td colspan="6" class="text-center text-muted py-3">Você ainda não realizou nenhuma solicitação de adoção.</td>
+                            </tr>
+                            <tr th:each="sol : ${minhasSolicitacoes}">
+                                <td class="fw-bold" th:text="${'#' + sol.id}"></td>
+                                <td>
+                                    <strong th:text="${sol.animal.nome}"></strong>
+                                    <small class="text-muted d-block" th:text="${sol.animal.especie + ' · Status: ' + sol.animal.status}"></small>
+                                </td>
+                                <td><small th:text="${#temporals.format(sol.dataSolicitacao, 'dd/MM/yyyy HH:mm')}"></small></td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${sol.status.name() == 'APROVADA' or sol.status.name() == 'CONCLUIDA' ? 'bg-success' :
+                                                           (sol.status.name() == 'REJEITADA' or sol.status.name() == 'CANCELADA' ? 'bg-danger' : 'bg-warning text-dark')}"
+                                          th:text="${sol.status}"></span>
+                                </td>
+                                <td>
+                                    <small class="text-danger" th:if="${sol.justificativaRejeicao}" th:text="${sol.justificativaRejeicao}"></small>
+                                    <small class="text-muted" th:unless="${sol.justificativaRejeicao}">—</small>
+                                </td>
+                                <td>
+                                    <form th:if="${sol.status.name() == 'PENDENTE' or sol.status.name() == 'EM_ANALISE' or sol.status.name() == 'APROVADA'}"
+                                          th:action="@{'/adocoes/' + ${sol.id} + '/cancelar'}" method="post">
+                                        <input type="hidden" name="adotanteId" th:value="${adotanteLogado.id}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Cancelar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Atualizar Meus Dados Cadastrais (RF02 / RN04) -->
+            <div class="col-lg-4">
+                <div class="card p-4 h-100">
+                    <h5 class="section-header mb-3">Meus Dados Cadastrais</h5>
+                    <form th:action="@{/adotantes/atualizar}" method="post" class="row g-2">
+                        <input type="hidden" name="adotanteId" th:value="${adotanteLogado.id}">
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Nome Completo</label>
+                            <input type="text" name="nome" class="form-control form-control-sm" th:value="${adotanteLogado.nome}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small mb-1">CPF</label>
+                            <input type="text" name="cpf" class="form-control form-control-sm" th:value="${adotanteLogado.cpf}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small mb-1">Data de Nascimento</label>
+                            <input type="date" name="dataNascimento" class="form-control form-control-sm" th:value="${adotanteLogado.dataNascimento}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Telefone</label>
+                            <input type="text" name="telefone" class="form-control form-control-sm" th:value="${adotanteLogado.telefone}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Endereço Completo</label>
+                            <input type="text" name="endereco" class="form-control form-control-sm" th:value="${adotanteLogado.endereco}">
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="submit" class="btn btn-sm btn-dark w-100">Salvar Alterações</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VISÃO 2: PAINEL DO FUNCIONÁRIO E ADMINISTRADOR                      -->
+    <!-- Casos de Uso (UC01): Analisar Solicitação, Concluir Adoção,         -->
+    <!-- Gerenciar Animais, Registrar Acompanhamento, Gerenciar Adotantes    -->
+    <!-- e Gerenciar Funcionários (exclusivo do Administrador - RF11 / RN09) -->
+    <!-- =================================================================== -->
+    <div th:if="${(perfilLogado == 'FUNCIONARIO' or perfilLogado == 'ADMINISTRADOR') and funcionarioLogado != null}">
+
+        <!-- 1. Análise e Conclusão de Solicitações de Adoção -->
+        <div class="card p-4 mb-4 border-top border-warning border-4">
+            <h5 class="section-header mb-3">
+                1. Fila de Solicitações de Adoção — Análise e Conclusão
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead class="table-light">
+                    <tr>
+                        <th>#ID</th>
+                        <th>Adotante</th>
+                        <th>Animal (Status)</th>
+                        <th>Status Solicitação</th>
+                        <th>Analista Responsável</th>
+                        <th>Datas / Justificativa</th>
+                        <th style="min-width: 340px;">Ações do Funcionário</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="sol : ${solicitacoes}">
+                        <td class="fw-bold" th:text="${'#' + sol.id}"></td>
+                        <td>
+                            <span th:text="${sol.adotante.nome}"></span>
+                            <small class="text-muted d-block" th:text="${'CPF: ' + (sol.adotante.cpf ?: '—')}"></small>
+                        </td>
+                        <td>
+                            <strong th:text="${sol.animal.nome}"></strong>
+                            <span class="badge bg-secondary ms-1" th:text="${sol.animal.status}"></span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${sol.status.name() == 'APROVADA' or sol.status.name() == 'CONCLUIDA' ? 'bg-success' :
+                                                   (sol.status.name() == 'REJEITADA' or sol.status.name() == 'CANCELADA' ? 'bg-danger' : 'bg-warning text-dark')}"
+                                  th:text="${sol.status}"></span>
+                        </td>
+                        <td><small th:text="${sol.analista != null ? sol.analista.nome : '—'}"></small></td>
+                        <td>
+                            <small class="d-block text-muted" th:text="${'Criada: ' + #temporals.format(sol.dataSolicitacao, 'dd/MM/yyyy HH:mm')}"></small>
+                            <small class="d-block text-danger" th:if="${sol.justificativaRejeicao}" th:text="${'Motivo: ' + sol.justificativaRejeicao}"></small>
+                        </td>
+                        <td>
+                            <!-- Iniciar Análise (PENDENTE -> EM_ANALISE) -->
+                            <div class="d-flex flex-wrap gap-1 mb-1" th:if="${sol.status.name() == 'PENDENTE'}">
+                                <form th:action="@{'/adocoes/' + ${sol.id} + '/iniciar-analise'}" method="post">
+                                    <input type="hidden" name="funcId" th:value="${funcionarioLogado.id}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Iniciar Análise</button>
+                                </form>
+                            </div>
+
+                            <!-- Aprovar ou Rejeitar (PENDENTE ou EM_ANALISE) -->
+                            <div th:if="${sol.status.name() == 'PENDENTE' or sol.status.name() == 'EM_ANALISE'}" class="d-flex flex-column gap-1">
+                                <form th:action="@{'/adocoes/' + ${sol.id} + '/analisar'}" method="post" class="d-inline">
+                                    <input type="hidden" name="funcId" th:value="${funcionarioLogado.id}">
+                                    <input type="hidden" name="aprovar" value="true">
+                                    <button type="submit" class="btn btn-sm btn-success w-100">Aprovar Solicitação</button>
+                                </form>
+                                <form th:action="@{'/adocoes/' + ${sol.id} + '/analisar'}" method="post" class="input-group input-group-sm">
+                                    <input type="hidden" name="funcId" th:value="${funcionarioLogado.id}">
+                                    <input type="hidden" name="aprovar" value="false">
+                                    <input type="text" name="justificativa" class="form-control" placeholder="Justificativa obrigatória">
+                                    <button type="submit" class="btn btn-danger">Rejeitar</button>
+                                </form>
+                            </div>
+
+                            <!-- Concluir Adoção (APROVADA -> CONCLUIDA) -->
+                            <div th:if="${sol.status.name() == 'APROVADA'}">
+                                <form th:action="@{'/adocoes/' + ${sol.id} + '/concluir'}" method="post">
+                                    <input type="hidden" name="funcId" th:value="${funcionarioLogado.id}">
+                                    <button type="submit" class="btn btn-sm btn-primary w-100">Concluir Adoção</button>
+                                </form>
+                            </div>
+
+                            <small class="text-muted" th:if="${sol.status.name() == 'CONCLUIDA' or sol.status.name() == 'REJEITADA' or sol.status.name() == 'CANCELADA'}">
+                                Fluxo finalizado (<span th:text="${sol.status}"></span>)
+                            </small>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. Gerenciar Plantel de Animais e Acompanhamento Pós-Adoção -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <div class="card p-4 h-100">
+                    <h5 class="section-header mb-3">2. Gerenciar Plantel de Animais do Abrigo</h5>
+
+                    <form th:action="@{/animais/cadastrar}" method="post" class="row g-2 mb-3 p-3 bg-light rounded border">
+                        <div class="col-12"><strong class="small">Cadastrar Novo Animal</strong></div>
+                        <div class="col-md-4">
+                            <input type="text" name="nome" class="form-control form-control-sm" placeholder="Nome *" required>
+                        </div>
+                        <div class="col-md-4">
+                            <select name="especie" class="form-select form-select-sm" required>
+                                <option value="" disabled selected>Selecione a Espécie *</option>
+                                <option th:each="esp : ${especies}" th:value="${esp}" th:text="${esp}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <select name="raca" class="form-select form-select-sm" required>
+                                <option value="" disabled selected>Selecione a Raça *</option>
+                                <option th:each="r : ${racas}" th:value="${r}" th:text="${r}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" name="idade" min="0" class="form-control form-control-sm" placeholder="Idade *" required>
+                        </div>
+                        <div class="col-md-4">
+                            <select name="porte" class="form-select form-select-sm" required>
+                                <option th:each="p : ${portes}" th:value="${p}" th:text="${p}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <select name="sexo" class="form-select form-select-sm" required>
+                                <option value="Macho">Macho</option>
+                                <option value="Fêmea">Fêmea</option>
+                            </select>
+                        </div>
+                        <div class="col-md-9">
+                            <input type="text" name="descricao" class="form-control form-control-sm" placeholder="Descrição / temperamento / vacinas">
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-sm btn-primary w-100">+ Cadastrar</button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-light">
+                            <tr>
+                                <th>#ID</th>
+                                <th>Animal</th>
+                                <th>Porte / Idade</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="a : ${todosAnimais}">
+                                <td th:text="${a.id}"></td>
+                                <td>
+                                    <strong th:text="${a.nome}"></strong>
+                                    <small class="text-muted d-block" th:text="${a.especie + ' · ' + a.raca}"></small>
+                                </td>
+                                <td><small th:text="${a.porte + ' · ' + a.idade + 'a'}"></small></td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${a.status.name() == 'DISPONIVEL' ? 'bg-success' :
+                                                           (a.status.name() == 'RESERVADO' ? 'bg-warning text-dark' :
+                                                           (a.status.name() == 'ADOTADO' ? 'bg-primary' : 'bg-secondary'))}"
+                                          th:text="${a.status}"></span>
+                                </td>
+                                <td class="d-flex gap-1">
+                                    <form th:action="@{'/animais/' + ${a.id} + '/remover'}" method="post">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                title="Excluir animal (bloqueada se ADOTADO - RN07)">Excluir</button>
+                                    </form>
+                                    <form th:if="${a.status.name() != 'INATIVO'}" th:action="@{'/animais/' + ${a.id} + '/inativar'}" method="post">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Inativar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Acompanhamento Pós-Adoção -->
+            <div class="col-lg-5">
+                <div class="card p-4 h-100">
+                    <h5 class="section-header mb-3">3. Acompanhamento Pós-Adoção</h5>
+                    <form th:action="@{/acompanhamentos/registrar}" method="post" class="row g-2 mb-3 p-3 bg-light rounded border">
+                        <input type="hidden" name="funcId" th:value="${funcionarioLogado.id}">
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Solicitação de Adoção (Exige CONCLUIDA)</label>
+                            <select name="solicitacaoId" class="form-select form-select-sm" required>
+                                <option th:each="s : ${solicitacoes}"
+                                        th:value="${s.id}"
+                                        th:text="${'#' + s.id + ' - ' + s.animal.nome + ' (' + s.adotante.nome + ') [' + s.status + ']'}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Condição do Animal *</label>
+                            <input type="text" name="condicao" class="form-control form-control-sm"
+                                   placeholder="Ex: Saudável, adaptado à nova família" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Observações da Visita/Contato</label>
+                            <textarea name="observacoes" rows="2" class="form-control form-control-sm"
+                                      placeholder="Relato da visita ou envio de fotos pelo adotante"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-sm btn-dark w-100">Registrar Acompanhamento</button>
+                        </div>
+                    </form>
+
+                    <h6 class="fw-bold small text-secondary">Registros de Acompanhamento Realizados</h6>
+                    <div class="list-group list-group-flush">
+                        <div th:if="${#lists.isEmpty(acompanhamentos)}" class="text-muted small py-2">
+                            Nenhum acompanhamento registrado até o momento.
+                        </div>
+                        <div class="list-group-item px-0" th:each="ac : ${acompanhamentos}">
+                            <div class="d-flex justify-content-between">
+                                <strong class="small" th:text="${'Solicitação #' + ac.solicitacao.id + ' — Animal: ' + ac.solicitacao.animal.nome}"></strong>
+                                <span class="badge bg-light text-dark border" th:text="${#temporals.format(ac.dataRegistro, 'dd/MM/yyyy')}"></span>
+                            </div>
+                            <small class="d-block text-success fw-semibold" th:text="${'Condição: ' + ac.condicaoAnimal}"></small>
+                            <small class="d-block text-muted" th:text="${ac.observacoes}"></small>
+                            <small class="text-secondary" th:text="${'Responsável: ' + ac.responsavel.nome}"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Gerenciar Adotantes Cadastrados (UC01: Gerenciar Adotantes / RF02) -->
+        <div class="card p-4 mb-4">
+            <h5 class="section-header mb-3">4. Adotantes Cadastrados no Sistema</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>#ID</th>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>CPF</th>
+                        <th>Data Nasc.</th>
+                        <th>Telefone</th>
+                        <th>Endereço</th>
+                        <th>Elegibilidade (RN04)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="ad : ${adotantes}">
+                        <td th:text="${ad.id}"></td>
+                        <td class="fw-semibold" th:text="${ad.nome}"></td>
+                        <td th:text="${ad.email}"></td>
+                        <td th:text="${(ad.cpf != null and !ad.cpf.isBlank()) ? ad.cpf : '—'}"></td>
+                        <td th:text="${ad.dataNascimento ?: '—'}"></td>
+                        <td th:text="${(ad.telefone != null and !ad.telefone.isBlank()) ? ad.telefone : '—'}"></td>
+                        <td><small th:text="${(ad.endereco != null and !ad.endereco.isBlank()) ? ad.endereco : '—'}"></small></td>
+                        <td>
+                            <span th:class="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'badge bg-success' : 'badge bg-danger'"
+                                  th:text="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'Apto (>=18 e Completo)' : 'Inapto (RN04)'"></span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 5. Gerenciar Funcionários (UC01: Gerenciar Funcionarios / RF11 / RN09 — Exclusivo ADMINISTRADOR) -->
+        <div th:if="${isAdmin}" class="card p-4 border-top border-danger border-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="section-header mb-0" style="border-left-color: #dc3545;">
+                    5. Gerenciar Funcionários do Abrigo (Caso de Uso Exclusivo do Administrador — RF11 / RN09)
+                </h5>
+                <span class="badge bg-danger">Acesso Restrito: ADMINISTRADOR</span>
+            </div>
+
+            <form th:action="@{/funcionarios/cadastrar}" method="post" class="row g-2 mb-3 p-3 bg-light rounded border">
+                <input type="hidden" name="adminId" th:value="${funcionarioLogado.id}">
+                <div class="col-12"><strong class="small">Cadastrar Novo Funcionário ou Administrador</strong></div>
+                <div class="col-md-3">
+                    <input type="text" name="nome" class="form-control form-control-sm" placeholder="Nome Completo *" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="email" name="email" class="form-control form-control-sm" placeholder="E-mail Institucional *" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="matricula" class="form-control form-control-sm" placeholder="Matrícula (ex: FUNC-03) *" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="cargo" class="form-control form-control-sm" placeholder="Cargo / Função *" required>
+                </div>
+                <div class="col-md-2">
+                    <select name="perfil" class="form-select form-select-sm">
+                        <option value="FUNCIONARIO">FUNCIONARIO</option>
+                        <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input type="password" name="senha" class="form-control form-control-sm" value="123456" placeholder="Senha Inicial *" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-sm btn-danger w-100 fw-semibold">+ Cadastrar Funcionário</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>#ID</th>
+                        <th>Matrícula</th>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Cargo</th>
+                        <th>Perfil</th>
+                        <th>Ação</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="fn : ${funcionarios}">
+                        <td th:text="${fn.id}"></td>
+                        <td><code th:text="${fn.matricula}"></code></td>
+                        <td class="fw-semibold" th:text="${fn.nome}"></td>
+                        <td th:text="${fn.email}"></td>
+                        <td th:text="${fn.cargo}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${fn.administrador ? 'bg-danger' : 'bg-warning text-dark'}"
+                                  th:text="${fn.perfil}"></span>
+                        </td>
+                        <td>
+                            <form th:if="${fn.id != funcionarioLogado.id}"
+                                  th:action="@{'/funcionarios/' + ${fn.id} + '/remover'}" method="post"
+                                  onsubmit="return confirm('Confirma a remoção deste funcionário?');">
+                                <input type="hidden" name="adminId" th:value="${funcionarioLogado.id}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Remover</button>
+                            </form>
+                            <small th:if="${fn.id == funcionarioLogado.id}" class="text-muted">Sessão atual</small>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
