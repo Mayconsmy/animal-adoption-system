@@ -85,7 +85,7 @@
                 </div>
                 <div>
                     <span th:class="${adotanteLogado.ehMaiorDeIdade() and adotanteLogado.possuiCadastroCompleto()} ? 'badge bg-success p-2' : 'badge bg-danger p-2'"
-                          th:text="${adotanteLogado.ehMaiorDeIdade() and adotanteLogado.possuiCadastroCompleto()} ? 'Cadastro Elegível para Adoção' : 'Pendência Cadastral / Menor de 18 anos (RN04)'">
+                          th:text="${adotanteLogado.ehMaiorDeIdade() and adotanteLogado.possuiCadastroCompleto()} ? 'Cadastro Elegível para Adoção' : 'Pendência Cadastral / Menor de 18 anos '">
                     </span>
                 </div>
             </div>
@@ -472,7 +472,7 @@
                         <th>Data Nasc.</th>
                         <th>Telefone</th>
                         <th>Endereço</th>
-                        <th>Elegibilidade (RN04)</th>
+                        <th>Elegibilidade </th>
                     </tr>
                     </thead>
                     <tbody>
@@ -486,7 +486,7 @@
                         <td><small th:text="${(ad.endereco != null and !ad.endereco.isBlank()) ? ad.endereco : '—'}"></small></td>
                         <td>
                             <span th:class="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'badge bg-success' : 'badge bg-danger'"
-                                  th:text="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'Apto (>=18 e Completo)' : 'Inapto (RN04)'"></span>
+                                  th:text="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'Apto (>=18 e Completo)' : 'Inapto '"></span>
                         </td>
                     </tr>
                     </tbody>

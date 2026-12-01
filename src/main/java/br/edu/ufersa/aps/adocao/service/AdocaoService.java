@@ -46,14 +46,14 @@ public class AdocaoService {
         boolean maiorIdade = adotanteObj.ehMaiorDeIdade();
         if (!maiorIdade) {
             throw new RegraNegocioException("RN04",
-                    "O adotante deve ser maior de 18 anos para solicitar adoção (RN04).");
+                    "O adotante deve ser maior de 18 anos para solicitar adoção .");
         }
 
         // Mensagens 5 e 6 do SD01: possuiCadastroCompleto() -> RN04
         boolean cadastroCompleto = adotanteObj.possuiCadastroCompleto();
         if (!cadastroCompleto) {
             throw new RegraNegocioException("RN04",
-                    "O adotante deve possuir cadastro completo (CPF, data de nascimento, telefone e endereço) antes de solicitar adoção (RN04).");
+                    "O adotante deve possuir cadastro completo (CPF, data de nascimento, telefone e endereço) antes de solicitar adoção .");
         }
 
         // Mensagens 7 e 8 do SD01: estaDisponivel() -> RN01

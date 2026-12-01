@@ -133,7 +133,7 @@ class AdocaoRegrasNegocioTest {
     }
 
     @Test
-    @DisplayName("CT07 - Bloquear solicitação de adotante menor de 18 anos ou cadastro incompleto (RN04)")
+    @DisplayName("CT07 - Bloquear solicitação de adotante menor de 18 anos ou cadastro incompleto ")
     void ct07_bloquearAdotanteMenorDe18Anos() {
         Adotante menor = adotanteRepo.findByEmailIgnoreCase("lucas.menor@email.com").orElseThrow();
 
