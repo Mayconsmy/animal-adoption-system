@@ -183,3 +183,17 @@ html.theme-transitioning .hero-logo {
 .theme-toggle-btn:hover {
     transform: translateY(-1px);
 }
+
+/* Ícones de ver/esconder senha (adaptam cor automaticamente ao modo claro/escuro) */
+.password-toggle-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    display: block;
+    transition: filter 0.35s ease;
+}
+
+.btn-outline-secondary:hover .password-toggle-icon,
+[data-bs-theme="dark"] .password-toggle-icon {
+    filter: invert(1);
+}

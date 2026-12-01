@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface AdotanteRepository extends JpaRepository<Adotante, Long> {
     Optional<Adotante> findByEmailIgnoreCase(String email);
+    Optional<Adotante> findByCpf(String cpf);
 }

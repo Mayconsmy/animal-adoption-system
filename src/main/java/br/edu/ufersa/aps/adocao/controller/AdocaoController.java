@@ -5,6 +5,7 @@ import br.edu.ufersa.aps.adocao.domain.entity.*;
 import br.edu.ufersa.aps.adocao.domain.enums.PerfilUsuario;
 import br.edu.ufersa.aps.adocao.domain.enums.PorteAnimal;
 import br.edu.ufersa.aps.adocao.domain.exception.RegraNegocioException;
+import br.edu.ufersa.aps.adocao.domain.validation.ValidadorCadastro;
 import br.edu.ufersa.aps.adocao.repository.AdotanteRepository;
 import br.edu.ufersa.aps.adocao.repository.FuncionarioRepository;
 import br.edu.ufersa.aps.adocao.service.AcompanhamentoService;
@@ -153,27 +154,35 @@ public class AdocaoController {
                              @RequestParam String senha,
                              HttpSession session,
                              RedirectAttributes redirect) {
-        var adotanteOpt = adotanteRepo.findByEmailIgnoreCase(email.trim());
-        if (adotanteOpt.isPresent() && adotanteOpt.get().autenticar(email.trim(), senha)) {
-            Adotante ad = adotanteOpt.get();
-            session.setAttribute("usuarioLogadoId", ad.getId());
-            session.setAttribute("perfilLogado", ad.getPerfil().name());
-            redirect.addFlashAttribute("msgSucesso", "Bem-vindo(a), " + ad.getNome() + "! Você está autenticado(a) como Adotante.");
-            return "redirect:/";
-        }
+        try {
+            String emailValidado = ValidadorCadastro.validarEFormatarEmail(email);
+            ValidadorCadastro.validarSenhaLogin(senha);
 
-        var funcOpt = funcionarioRepo.findByEmailIgnoreCase(email.trim());
-        if (funcOpt.isPresent() && funcOpt.get().autenticar(email.trim(), senha)) {
-            Funcionario fn = funcOpt.get();
-            session.setAttribute("usuarioLogadoId", fn.getId());
-            session.setAttribute("perfilLogado", fn.getPerfil().name());
-            String papelMsg = fn.isAdministrador() ? "Painel do Administrador" : "Painel do Funcionário";
-            redirect.addFlashAttribute("msgSucesso", "Bem-vindo(a), " + fn.getNome() + " [" + fn.getMatricula() + "]! " + papelMsg + " carregado.");
-            return "redirect:/";
-        }
+            var adotanteOpt = adotanteRepo.findByEmailIgnoreCase(emailValidado);
+            if (adotanteOpt.isPresent() && adotanteOpt.get().autenticar(emailValidado, senha)) {
+                Adotante ad = adotanteOpt.get();
+                session.setAttribute("usuarioLogadoId", ad.getId());
+                session.setAttribute("perfilLogado", ad.getPerfil().name());
+                redirect.addFlashAttribute("msgSucesso", "Bem-vindo(a), " + ad.getNome() + "! Você está autenticado(a) como Adotante.");
+                return "redirect:/";
+            }
 
-        redirect.addFlashAttribute("msgErro", "E-mail ou senha inválidos. Verifique suas credenciais.");
-        return "redirect:/login";
+            var funcOpt = funcionarioRepo.findByEmailIgnoreCase(emailValidado);
+            if (funcOpt.isPresent() && funcOpt.get().autenticar(emailValidado, senha)) {
+                Funcionario fn = funcOpt.get();
+                session.setAttribute("usuarioLogadoId", fn.getId());
+                session.setAttribute("perfilLogado", fn.getPerfil().name());
+                String papelMsg = fn.isAdministrador() ? "Painel do Administrador" : "Painel do Funcionário";
+                redirect.addFlashAttribute("msgSucesso", "Bem-vindo(a), " + fn.getNome() + " [" + fn.getMatricula() + "]! " + papelMsg + " carregado.");
+                return "redirect:/";
+            }
+
+            redirect.addFlashAttribute("msgErro", "E-mail ou senha inválidos. Verifique suas credenciais.");
+            return "redirect:/login";
+        } catch (RegraNegocioException e) {
+            redirect.addFlashAttribute("msgErro", "[" + e.getCodigoRegra() + "] " + e.getMessage());
+            return "redirect:/login";
+        }
     }
 
     @PostMapping("/logout")
@@ -273,7 +282,7 @@ public class AdocaoController {
     @PostMapping("/adotantes/cadastrar")
     public String cadastrarAdotante(@RequestParam String nome,
                                     @RequestParam String email,
-                                    @RequestParam(defaultValue = "123456") String senha,
+                                    @RequestParam String senha,
                                     @RequestParam(required = false) String cpf,
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataNascimento,
                                     @RequestParam(required = false) String telefone,
@@ -282,11 +291,29 @@ public class AdocaoController {
                                     HttpSession session,
                                     RedirectAttributes redirect) {
         try {
-            if (adotanteRepo.findByEmailIgnoreCase(email.trim()).isPresent()
-                    || funcionarioRepo.findByEmailIgnoreCase(email.trim()).isPresent()) {
+            if (nome == null || nome.trim().length() < 3) {
+                throw new RegraNegocioException("VALIDACAO", "Informe o nome completo (mínimo 3 caracteres).");
+            }
+            String emailValidado = ValidadorCadastro.validarEFormatarEmail(email);
+            ValidadorCadastro.validarSenhaCadastro(senha);
+            String cpfFormatado = ValidadorCadastro.validarEFormatarCpf(cpf);
+            LocalDate dataValidada = ValidadorCadastro.validarDataNascimento(dataNascimento);
+            String telefoneFormatado = ValidadorCadastro.validarEFormatarTelefone(telefone);
+            if (endereco == null || endereco.trim().length() < 5) {
+                throw new RegraNegocioException("VALIDACAO", "Informe o endereço completo.");
+            }
+
+            if (adotanteRepo.findByEmailIgnoreCase(emailValidado).isPresent()
+                    || funcionarioRepo.findByEmailIgnoreCase(emailValidado).isPresent()) {
                 throw new RegraNegocioException("RF02", "Já existe um usuário cadastrado com este e-mail.");
             }
-            Adotante novo = adotanteRepo.save(new Adotante(nome, email.trim(), senha, cpf, dataNascimento, telefone, endereco));
+            if (adotanteRepo.findByCpf(cpfFormatado).isPresent()) {
+                throw new RegraNegocioException("RF02", "Já existe um adotante cadastrado com este CPF.");
+            }
+
+            Adotante novo = adotanteRepo.save(new Adotante(
+                    nome.trim(), emailValidado, senha, cpfFormatado, dataValidada, telefoneFormatado, endereco.trim()
+            ));
             if (autoLogin) {
                 session.setAttribute("usuarioLogadoId", novo.getId());
                 session.setAttribute("perfilLogado", novo.getPerfil().name());
@@ -309,15 +336,33 @@ public class AdocaoController {
                                     @RequestParam(required = false) String telefone,
                                     @RequestParam(required = false) String endereco,
                                     RedirectAttributes redirect) {
-        Adotante adotante = adotanteRepo.findById(adotanteId)
-                .orElseThrow(() -> new RegraNegocioException("RF02", "Adotante não encontrado."));
-        adotante.setNome(nome);
-        adotante.setCpf(cpf);
-        adotante.setDataNascimento(dataNascimento);
-        adotante.setTelefone(telefone);
-        adotante.setEndereco(endereco);
-        adotanteRepo.save(adotante);
-        redirect.addFlashAttribute("msgSucesso", "Dados cadastrais de '" + adotante.getNome() + "' atualizados com sucesso.");
+        try {
+            Adotante adotante = adotanteRepo.findById(adotanteId)
+                    .orElseThrow(() -> new RegraNegocioException("RF02", "Adotante não encontrado."));
+            if (nome == null || nome.trim().length() < 3) {
+                throw new RegraNegocioException("VALIDACAO", "Informe o nome completo (mínimo 3 caracteres).");
+            }
+            String cpfFormatado = ValidadorCadastro.validarEFormatarCpf(cpf);
+            LocalDate dataValidada = ValidadorCadastro.validarDataNascimento(dataNascimento);
+            String telefoneFormatado = ValidadorCadastro.validarEFormatarTelefone(telefone);
+            if (endereco == null || endereco.trim().length() < 5) {
+                throw new RegraNegocioException("VALIDACAO", "Informe o endereço completo.");
+            }
+            var existentePorCpf = adotanteRepo.findByCpf(cpfFormatado);
+            if (existentePorCpf.isPresent() && !existentePorCpf.get().getId().equals(adotanteId)) {
+                throw new RegraNegocioException("RF02", "Já existe outro adotante cadastrado com este CPF.");
+            }
+
+            adotante.setNome(nome.trim());
+            adotante.setCpf(cpfFormatado);
+            adotante.setDataNascimento(dataValidada);
+            adotante.setTelefone(telefoneFormatado);
+            adotante.setEndereco(endereco.trim());
+            adotanteRepo.save(adotante);
+            redirect.addFlashAttribute("msgSucesso", "Dados cadastrais de '" + adotante.getNome() + "' atualizados com sucesso.");
+        } catch (RegraNegocioException e) {
+            redirect.addFlashAttribute("msgErro", "[" + e.getCodigoRegra() + "] " + e.getMessage());
+        }
         return "redirect:/";
     }
 

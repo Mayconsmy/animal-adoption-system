@@ -65,16 +65,23 @@
                     <p class="text-muted small mb-0">Acesse como <strong>Adotante</strong> ou <strong>Funcionário do Abrigo</strong></p>
                 </div>
 
-                <form th:action="@{/login}" method="post" id="formLogin" class="mb-4">
+                <form th:action="@{/login}" method="post" id="formLogin" class="mb-4" novalidate>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">E-mail</label>
+                        <label class="form-label small fw-semibold" for="inputEmail">E-mail</label>
                         <input type="email" name="email" id="inputEmail" class="form-control"
-                               placeholder="Digite seu e-mail" required>
+                               placeholder="Digite seu e-mail" autocomplete="email" required>
+                        <div class="invalid-feedback" id="erroLoginEmail">Informe um e-mail válido (ex: nome@dominio.com).</div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Senha</label>
-                        <input type="password" name="senha" id="inputSenha" class="form-control"
-                               value="123456" placeholder="Digite sua senha" required>
+                        <label class="form-label small fw-semibold" for="inputSenha">Senha</label>
+                        <div class="input-group has-validation">
+                            <input type="password" name="senha" id="inputSenha" class="form-control"
+                                   placeholder="Digite sua senha (mín. 6 caracteres)" autocomplete="current-password" minlength="6" required>
+                            <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center" type="button" onclick="alternarVisibilidadeSenha('inputSenha', this)" title="Mostrar senha" aria-label="Mostrar senha">
+                                <img th:src="@{/eye-show.png}" alt="Ver senha" class="password-toggle-icon">
+                            </button>
+                            <div class="invalid-feedback" id="erroLoginSenha">A senha deve conter no mínimo 6 caracteres.</div>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
                         Entrar no Sistema
@@ -127,36 +134,53 @@
                     Preencha seus dados completos e maioridade (&gt;= 18 anos) para poder solicitar a adoção responsável de animais disponíveis.
                 </p>
 
-                <form th:action="@{/adotantes/cadastrar}" method="post" class="row g-3">
+                <form th:action="@{/adotantes/cadastrar}" method="post" id="formCadastro" class="row g-3" novalidate>
                     <input type="hidden" name="autoLogin" value="true">
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">Nome Completo *</label>
-                        <input type="text" name="nome" class="form-control" placeholder="Seu nome completo" required>
+                        <label class="form-label small fw-semibold mb-1" for="cadNome">Nome Completo *</label>
+                        <input type="text" name="nome" id="cadNome" class="form-control"
+                               placeholder="Seu nome completo" minlength="3" required>
+                        <div class="invalid-feedback">Informe o nome completo (mínimo 3 caracteres).</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">E-mail *</label>
-                        <input type="email" name="email" class="form-control" placeholder="seuemail@exemplo.com" required>
+                        <label class="form-label small fw-semibold mb-1" for="cadEmail">E-mail *</label>
+                        <input type="email" name="email" id="cadEmail" class="form-control"
+                               placeholder="seuemail@exemplo.com" autocomplete="email" required>
+                        <div class="invalid-feedback">Informe um e-mail válido (ex: nome@dominio.com).</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">CPF *</label>
-                        <input type="text" name="cpf" class="form-control" placeholder="000.000.000-00" required>
+                        <label class="form-label small fw-semibold mb-1" for="cadCpf">CPF *</label>
+                        <input type="text" name="cpf" id="cadCpf" class="form-control"
+                               placeholder="000.000.000-00" maxlength="14" inputmode="numeric" required>
+                        <div class="invalid-feedback" id="erroCadCpf">CPF inválido. Verifique os 11 dígitos.</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">Data de Nascimento *</label>
-                        <input type="date" name="dataNascimento" class="form-control" required>
+                        <label class="form-label small fw-semibold mb-1" for="cadDataNascimento">Data de Nascimento *</label>
+                        <input type="date" name="dataNascimento" id="cadDataNascimento" class="form-control" required>
+                        <div class="invalid-feedback" id="erroCadData">É necessário ter 18 anos ou mais (RN04).</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">Telefone / WhatsApp *</label>
-                        <input type="text" name="telefone" class="form-control" placeholder="(84) 99999-0000" required>
+                        <label class="form-label small fw-semibold mb-1" for="cadTelefone">Telefone / WhatsApp *</label>
+                        <input type="text" name="telefone" id="cadTelefone" class="form-control"
+                               placeholder="(84) 99999-0000" maxlength="15" inputmode="tel" required>
+                        <div class="invalid-feedback" id="erroCadTelefone">Informe DDD + telefone válido (10 ou 11 dígitos).</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">Senha *</label>
-                        <input type="password" name="senha" class="form-control" value="123456" required>
+                        <label class="form-label small fw-semibold mb-1" for="cadSenha">Senha *</label>
+                        <div class="input-group has-validation">
+                            <input type="password" name="senha" id="cadSenha" class="form-control"
+                                   placeholder="Mín. 6 caracteres (letras e números)" autocomplete="new-password" required>
+                            <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center" type="button" onclick="alternarVisibilidadeSenha('cadSenha', this)" title="Mostrar senha" aria-label="Mostrar senha">
+                                <img th:src="@{/eye-show.png}" alt="Ver senha" class="password-toggle-icon">
+                            </button>
+                            <div class="invalid-feedback" id="erroCadSenha">Mínimo 6 caracteres contendo letras e números.</div>
+                        </div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold mb-1">Endereço Completo *</label>
-                        <input type="text" name="endereco" class="form-control"
-                               placeholder="Rua, número, bairro, cidade - UF" required>
+                        <label class="form-label small fw-semibold mb-1" for="cadEndereco">Endereço Completo *</label>
+                        <input type="text" name="endereco" id="cadEndereco" class="form-control"
+                               placeholder="Rua, número, bairro, cidade - UF" minlength="5" required>
+                        <div class="invalid-feedback">Informe o endereço completo (mínimo 5 caracteres).</div>
                     </div>
                     <div class="col-12 mt-3">
                         <button type="submit" class="btn btn-success w-100 fw-semibold py-2">
@@ -171,11 +195,258 @@
 </div>
 
 <script>
+    const EMAIL_REGEX = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
     function entrarDemo(email) {
         document.getElementById('inputEmail').value = email;
         document.getElementById('inputSenha').value = '123456';
         document.getElementById('formLogin').submit();
     }
+
+    function alternarVisibilidadeSenha(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const img = btn ? btn.querySelector('img') : null;
+        if (!input || !img) return;
+        const estavaVisivel = input.type === 'text';
+        input.type = estavaVisivel ? 'password' : 'text';
+        if (estavaVisivel) {
+            // Senha ficou oculta -> mostra ícone para VER senha
+            img.src = '/eye-show.png';
+            img.alt = 'Ver senha';
+            btn.title = 'Mostrar senha';
+            btn.setAttribute('aria-label', 'Mostrar senha');
+        } else {
+            // Senha ficou visível -> mostra ícone para ESCONDER senha
+            img.src = '/eye-hide.png';
+            img.alt = 'Esconder senha';
+            btn.title = 'Esconder senha';
+            btn.setAttribute('aria-label', 'Esconder senha');
+        }
+    }
+
+    function marcarEstado(input, valido, feedbackId, mensagemErro) {
+        input.classList.remove('is-valid', 'is-invalid');
+        input.classList.add(valido ? 'is-valid' : 'is-invalid');
+        if (!valido && feedbackId && mensagemErro) {
+            const fb = document.getElementById(feedbackId);
+            if (fb) fb.textContent = mensagemErro;
+        }
+        return valido;
+    }
+
+    // Validação oficial de CPF (11 dígitos + dígitos verificadores)
+    function validarCpfValor(cpf) {
+        const digitos = (cpf || '').replace(/\D/g, '');
+        if (digitos.length !== 11 || /^(\d)\1{10}$/.test(digitos)) {
+            return false;
+        }
+        let soma = 0;
+        for (let i = 0; i < 9; i++) {
+            soma += parseInt(digitos.charAt(i), 10) * (10 - i);
+        }
+        let dv1 = 11 - (soma % 11);
+        if (dv1 >= 10) dv1 = 0;
+        if (dv1 !== parseInt(digitos.charAt(9), 10)) return false;
+
+        soma = 0;
+        for (let i = 0; i < 10; i++) {
+            soma += parseInt(digitos.charAt(i), 10) * (11 - i);
+        }
+        let dv2 = 11 - (soma % 11);
+        if (dv2 >= 10) dv2 = 0;
+        return dv2 === parseInt(digitos.charAt(10), 10);
+    }
+
+    // Validação de telefone brasileiro (DDD 11-99 + 10 ou 11 dígitos; 11 dígitos começa com 9)
+    function validarTelefoneValor(tel) {
+        const digitos = (tel || '').replace(/\D/g, '');
+        if ((digitos.length !== 10 && digitos.length !== 11) || /^(\d)\1{9,10}$/.test(digitos)) {
+            return { valido: false, msg: 'Informe DDD + telefone válido (10 ou 11 dígitos).' };
+        }
+        const ddd = parseInt(digitos.substring(0, 2), 10);
+        if (ddd < 11 || ddd > 99) {
+            return { valido: false, msg: 'DDD inválido (use um DDD brasileiro entre 11 e 99).' };
+        }
+        if (digitos.length === 11 && digitos.charAt(2) !== '9') {
+            return { valido: false, msg: 'Celular com 11 dígitos deve iniciar com 9 após o DDD.' };
+        }
+        return { valido: true, msg: '' };
+    }
+
+    // Validação de data de nascimento (não futura, idade entre 18 e 120 anos - RN04)
+    function validarDataNascimentoValor(valor) {
+        if (!valor) {
+            return { valido: false, msg: 'Informe sua data de nascimento.' };
+        }
+        const partes = valor.split('-').map(Number);
+        const nasc = new Date(partes[0], partes[1] - 1, partes[2]);
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        if (isNaN(nasc.getTime()) || nasc > hoje) {
+            return { valido: false, msg: 'A data de nascimento não pode ser uma data futura.' };
+        }
+        let idade = hoje.getFullYear() - nasc.getFullYear();
+        const mesDiff = hoje.getMonth() - nasc.getMonth();
+        if (mesDiff < 0 || (mesDiff === 0 && hoje.getDate() < nasc.getDate())) {
+            idade--;
+        }
+        if (idade > 120) {
+            return { valido: false, msg: 'Data de nascimento inválida (idade superior a 120 anos).' };
+        }
+        if (idade < 18) {
+            return { valido: false, msg: `Apenas maiores de 18 anos podem se cadastrar (idade informada: ${idade} anos — RN04).` };
+        }
+        return { valido: true, msg: '' };
+    }
+
+    // Máscara CPF: 000.000.000-00
+    function aplicarMascaraCpf(valor) {
+        let v = valor.replace(/\D/g, '').slice(0, 11);
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        return v;
+    }
+
+    // Máscara Telefone: (00) 00000-0000 ou (00) 0000-0000
+    function aplicarMascaraTelefone(valor) {
+        let v = valor.replace(/\D/g, '').slice(0, 11);
+        if (v.length > 10) {
+            v = v.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+        } else if (v.length > 6) {
+            v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+        } else if (v.length > 2) {
+            v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+        } else if (v.length > 0) {
+            v = v.replace(/^(\d*)/, '($1');
+        }
+        return v;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // --- FORMULÁRIO DE LOGIN ---
+        const formLogin = document.getElementById('formLogin');
+        const loginEmail = document.getElementById('inputEmail');
+        const loginSenha = document.getElementById('inputSenha');
+
+        function validarLoginEmail() {
+            const val = loginEmail.value.trim();
+            return marcarEstado(loginEmail, EMAIL_REGEX.test(val), 'erroLoginEmail',
+                'Informe um e-mail válido (ex: nome@dominio.com).');
+        }
+
+        function validarLoginSenha() {
+            const val = loginSenha.value;
+            return marcarEstado(loginSenha, val.length >= 6, 'erroLoginSenha',
+                'A senha deve conter no mínimo 6 caracteres.');
+        }
+
+        loginEmail.addEventListener('blur', validarLoginEmail);
+        loginEmail.addEventListener('input', () => {
+            if (loginEmail.classList.contains('is-invalid')) validarLoginEmail();
+        });
+        loginSenha.addEventListener('blur', validarLoginSenha);
+        loginSenha.addEventListener('input', () => {
+            if (loginSenha.classList.contains('is-invalid')) validarLoginSenha();
+        });
+
+        formLogin.addEventListener('submit', function (e) {
+            const okEmail = validarLoginEmail();
+            const okSenha = validarLoginSenha();
+            if (!okEmail || !okSenha) {
+                e.preventDefault();
+            }
+        });
+
+        // --- FORMULÁRIO DE CADASTRO DE ADOTANTE ---
+        const formCadastro = document.getElementById('formCadastro');
+        const cadNome = document.getElementById('cadNome');
+        const cadEmail = document.getElementById('cadEmail');
+        const cadCpf = document.getElementById('cadCpf');
+        const cadData = document.getElementById('cadDataNascimento');
+        const cadTelefone = document.getElementById('cadTelefone');
+        const cadSenha = document.getElementById('cadSenha');
+        const cadEndereco = document.getElementById('cadEndereco');
+
+        // Define limite máximo de data no calendário como hoje
+        cadData.max = new Date().toISOString().split('T')[0];
+
+        function validarCadNome() {
+            return marcarEstado(cadNome, cadNome.value.trim().length >= 3);
+        }
+
+        function validarCadEmail() {
+            return marcarEstado(cadEmail, EMAIL_REGEX.test(cadEmail.value.trim()));
+        }
+
+        function validarCadCpf() {
+            const ok = validarCpfValor(cadCpf.value);
+            return marcarEstado(cadCpf, ok, 'erroCadCpf',
+                'CPF inválido. Informe um CPF válido com 11 dígitos.');
+        }
+
+        function validarCadData() {
+            const res = validarDataNascimentoValor(cadData.value);
+            return marcarEstado(cadData, res.valido, 'erroCadData', res.msg);
+        }
+
+        function validarCadTelefone() {
+            const res = validarTelefoneValor(cadTelefone.value);
+            return marcarEstado(cadTelefone, res.valido, 'erroCadTelefone', res.msg);
+        }
+
+        function validarCadSenha() {
+            const s = cadSenha.value;
+            const ok = s.length >= 6 && /[A-Za-z]/.test(s) && /\d/.test(s);
+            return marcarEstado(cadSenha, ok, 'erroCadSenha',
+                'A senha deve ter no mínimo 6 caracteres, incluindo letra e número.');
+        }
+
+        function validarCadEndereco() {
+            return marcarEstado(cadEndereco, cadEndereco.value.trim().length >= 5);
+        }
+
+        // Máscaras + validação em tempo real
+        cadCpf.addEventListener('input', function () {
+            cadCpf.value = aplicarMascaraCpf(cadCpf.value);
+            if (cadCpf.value.length === 14 || cadCpf.classList.contains('is-invalid')) {
+                validarCadCpf();
+            }
+        });
+        cadCpf.addEventListener('blur', validarCadCpf);
+
+        cadTelefone.addEventListener('input', function () {
+            cadTelefone.value = aplicarMascaraTelefone(cadTelefone.value);
+            if (cadTelefone.value.length >= 14 || cadTelefone.classList.contains('is-invalid')) {
+                validarCadTelefone();
+            }
+        });
+        cadTelefone.addEventListener('blur', validarCadTelefone);
+
+        cadNome.addEventListener('blur', validarCadNome);
+        cadEmail.addEventListener('blur', validarCadEmail);
+        cadData.addEventListener('change', validarCadData);
+        cadData.addEventListener('blur', validarCadData);
+        cadSenha.addEventListener('input', validarCadSenha);
+        cadSenha.addEventListener('blur', validarCadSenha);
+        cadEndereco.addEventListener('blur', validarCadEndereco);
+
+        formCadastro.addEventListener('submit', function (e) {
+            const validacoes = [
+                validarCadNome(),
+                validarCadEmail(),
+                validarCadCpf(),
+                validarCadData(),
+                validarCadTelefone(),
+                validarCadSenha(),
+                validarCadEndereco()
+            ];
+            if (validacoes.includes(false)) {
+                e.preventDefault();
+            }
+        });
+    });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
