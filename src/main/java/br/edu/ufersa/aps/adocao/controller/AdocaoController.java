@@ -13,6 +13,7 @@ import br.edu.ufersa.aps.adocao.service.AnimalService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -114,6 +115,7 @@ public class AdocaoController {
     /**
      * CP02: + removerFuncionario(adminId : long, funcId : long) : void
      */
+    @Transactional
     public void removerFuncionario(long adminId, long funcId) {
         Funcionario admin = funcionarioRepo.findById(adminId)
                 .orElseThrow(() -> new RegraNegocioException("RN09", "Usuário executor não encontrado."));
