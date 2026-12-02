@@ -4,6 +4,7 @@ import br.edu.ufersa.aps.adocao.domain.entity.Adotante;
 import br.edu.ufersa.aps.adocao.domain.entity.Animal;
 import br.edu.ufersa.aps.adocao.domain.entity.Funcionario;
 import br.edu.ufersa.aps.adocao.domain.entity.SolicitacaoAdocao;
+import br.edu.ufersa.aps.adocao.domain.enums.StatusSolicitacao;
 import br.edu.ufersa.aps.adocao.domain.exception.RegraNegocioException;
 import br.edu.ufersa.aps.adocao.repository.AdotanteRepository;
 import br.edu.ufersa.aps.adocao.repository.AnimalRepository;
@@ -169,6 +170,35 @@ public class AdocaoService {
 
     public List<SolicitacaoAdocao> listarTodas() {
         return solicitacaoRepo.findAll();
+    }
+
+    /**
+     * RF02 / RN09 - Remove um adotante do sistema (exclusivo de ADMINISTRADOR).
+     * Bloqueia remoção se o adotante possuir adoção APROVADA ou CONCLUIDA para preservar o histórico.
+     */
+    @Transactional
+    public void removerAdotante(long adminId, long adotanteId) {
+        Funcionario admin = funcionarioRepo.findById(adminId)
+                .orElseThrow(() -> new RegraNegocioException("RN09", "Usuário executor não encontrado."));
+        if (!admin.isAdministrador()) {
+            throw new RegraNegocioException("RN09", "Apenas usuários com perfil ADMINISTRADOR podem remover adotantes.");
+        }
+        Adotante adotante = adotanteRepo.findById(adotanteId)
+                .orElseThrow(() -> new RegraNegocioException("RF02", "Adotante não encontrado (ID: " + adotanteId + ")."));
+
+        List<SolicitacaoAdocao> solicitacoes = solicitacaoRepo.findByAdotanteIdOrderByDataSolicitacaoDesc(adotanteId);
+        boolean possuiAdocaoEfetiva = solicitacoes.stream()
+                .anyMatch(s -> s.getStatus() == StatusSolicitacao.APROVADA || s.getStatus() == StatusSolicitacao.CONCLUIDA);
+        if (possuiAdocaoEfetiva) {
+            throw new RegraNegocioException("RN09",
+                    "Não é possível remover o adotante '" + adotante.getNome()
+                            + "' pois ele possui adoção aprovada ou concluída vinculada ao histórico.");
+        }
+        if (!solicitacoes.isEmpty()) {
+            solicitacaoRepo.deleteAll(solicitacoes);
+            solicitacaoRepo.flush();
+        }
+        adotanteRepo.delete(adotante);
     }
 
     public SolicitacaoAdocao buscarSolicitacao(long solicitacaoId) {

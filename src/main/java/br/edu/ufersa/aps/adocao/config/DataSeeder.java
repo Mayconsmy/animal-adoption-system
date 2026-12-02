@@ -41,7 +41,8 @@ public class DataSeeder {
 
     @Transactional
     public void resetarEPopular() {
-        acompRepo.deleteAllInBatch();
+        acompRepo.deleteAll();
+        acompRepo.flush();
         solicitacaoRepo.deleteAllInBatch();
         animalRepo.deleteAllInBatch();
         adotanteRepo.deleteAll();

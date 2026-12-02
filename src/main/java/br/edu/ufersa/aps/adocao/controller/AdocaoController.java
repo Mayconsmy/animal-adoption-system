@@ -12,13 +12,20 @@ import br.edu.ufersa.aps.adocao.service.AcompanhamentoService;
 import br.edu.ufersa.aps.adocao.service.AdocaoService;
 import br.edu.ufersa.aps.adocao.service.AnimalService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -410,6 +417,22 @@ public class AdocaoController {
         return "redirect:/";
     }
 
+    @PostMapping("/adotantes/{id}/remover")
+    public String rotaRemoverAdotante(@PathVariable long id,
+                                      @RequestParam(required = false) Long adminId,
+                                      HttpSession session,
+                                      RedirectAttributes redirect) {
+        try {
+            Long sessaoId = (Long) session.getAttribute("usuarioLogadoId");
+            long executorId = (sessaoId != null) ? sessaoId : (adminId != null ? adminId : -1L);
+            adocaoService.removerAdotante(executorId, id);
+            redirect.addFlashAttribute("msgSucesso", "Adotante removido com sucesso pelo Administrador.");
+        } catch (RegraNegocioException e) {
+            redirect.addFlashAttribute("msgErro", "[" + e.getCodigoRegra() + "] " + e.getMessage());
+        }
+        return "redirect:/";
+    }
+
     @PostMapping("/animais/cadastrar")
     public String cadastrarAnimal(@RequestParam String nome,
                                   @RequestParam String especie,
@@ -553,16 +576,45 @@ public class AdocaoController {
     public String rotaRegistrarAcompanhamento(@RequestParam long solicitacaoId,
                                               @RequestParam long funcId,
                                               @RequestParam String condicao,
-                                              @RequestParam String observacoes,
+                                              @RequestParam(required = false, defaultValue = "") String observacoes,
+                                              @RequestParam(value = "fotos", required = false) List<MultipartFile> fotos,
                                               RedirectAttributes redirect) {
         try {
-            registrarAcompanhamento(solicitacaoId, funcId, condicao, observacoes);
+            Acompanhamento salvo = acompanhamentoService.registrar(solicitacaoId, funcId, condicao, observacoes, fotos);
+            int qtdFotos = salvo.getFotos().size();
+            String msgFotos = qtdFotos > 0
+                    ? " com " + qtdFotos + (qtdFotos == 1 ? " foto anexada" : " fotos anexadas")
+                    : "";
             redirect.addFlashAttribute("msgSucesso",
-                    "Acompanhamento pós-adoção registrado com sucesso para a solicitação #" + solicitacaoId + ".");
+                    "Acompanhamento pós-adoção registrado com sucesso para a solicitação #" + solicitacaoId + msgFotos + ".");
         } catch (RegraNegocioException e) {
             redirect.addFlashAttribute("msgErro", "[" + e.getCodigoRegra() + "] " + e.getMessage());
         }
         return "redirect:/";
+    }
+
+    @GetMapping("/uploads/acompanhamentos/{nomeArquivo}")
+    @ResponseBody
+    public ResponseEntity<Resource> servirFotoAcompanhamento(@PathVariable String nomeArquivo) {
+        try {
+            Path caminho = acompanhamentoService.resolverCaminhoFoto(nomeArquivo);
+            if (caminho == null) {
+                return ResponseEntity.notFound().build();
+            }
+            Resource resource = new UrlResource(caminho.toUri());
+            if (!resource.exists() || !resource.isReadable()) {
+                return ResponseEntity.notFound().build();
+            }
+            String contentType = Files.probeContentType(caminho);
+            MediaType mediaType = (contentType != null)
+                    ? MediaType.parseMediaType(contentType)
+                    : MediaType.APPLICATION_OCTET_STREAM;
+            return ResponseEntity.ok()
+                    .contentType(mediaType)
+                    .body(resource);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @PostMapping("/funcionarios/cadastrar")

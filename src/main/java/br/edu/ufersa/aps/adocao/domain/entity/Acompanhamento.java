@@ -2,6 +2,8 @@ package br.edu.ufersa.aps.adocao.domain.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "acompanhamentos")
@@ -27,6 +29,11 @@ public class Acompanhamento {
     @ManyToOne(optional = false)
     @JoinColumn(name = "responsavel_id", nullable = false)
     private Funcionario responsavel;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "acompanhamento_fotos", joinColumns = @JoinColumn(name = "acompanhamento_id"))
+    @Column(name = "nome_arquivo", nullable = false)
+    private List<String> fotos = new ArrayList<>();
 
     public Acompanhamento() {
         this.dataRegistro = LocalDate.now();
@@ -98,5 +105,19 @@ public class Acompanhamento {
 
     public void setResponsavel(Funcionario responsavel) {
         this.responsavel = responsavel;
+    }
+
+    public List<String> getFotos() {
+        return fotos;
+    }
+
+    public void setFotos(List<String> fotos) {
+        this.fotos = (fotos != null) ? fotos : new ArrayList<>();
+    }
+
+    public void adicionarFoto(String nomeArquivo) {
+        if (nomeArquivo != null && !nomeArquivo.isBlank()) {
+            this.fotos.add(nomeArquivo.trim());
+        }
     }
 }

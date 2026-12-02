@@ -416,7 +416,8 @@
             <div class="col-lg-5">
                 <div class="card p-4 h-100">
                     <h5 class="section-header mb-3">3. Acompanhamento Pós-Adoção</h5>
-                    <form th:action="@{/acompanhamentos/registrar}" method="post" class="row g-2 mb-3 p-3 bg-light rounded border">
+                    <form th:action="@{/acompanhamentos/registrar}" method="post" enctype="multipart/form-data"
+                          class="row g-2 mb-3 p-3 bg-light rounded border">
                         <input type="hidden" name="funcId" th:value="${funcionarioLogado.id}">
                         <div class="col-12">
                             <label class="form-label small mb-1">Solicitação de Adoção (Exige CONCLUIDA)</label>
@@ -438,6 +439,13 @@
                                       placeholder="Relato da visita ou envio de fotos pelo adotante"></textarea>
                         </div>
                         <div class="col-12">
+                            <label class="form-label small mb-1" for="inputFotosAcomp">Fotos do Acompanhamento (opcional)</label>
+                            <input type="file" name="fotos" id="inputFotosAcomp" class="form-control form-control-sm"
+                                   accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                            <small class="text-muted d-block mt-1">Anexe uma ou mais fotos (JPG, PNG, WEBP ou GIF — máx. 10 MB por foto).</small>
+                            <div id="previewFotosAcomp" class="d-flex flex-wrap gap-2 mt-2"></div>
+                        </div>
+                        <div class="col-12">
                             <button type="submit" class="btn btn-sm btn-dark w-100">Registrar Acompanhamento</button>
                         </div>
                     </form>
@@ -454,7 +462,38 @@
                             </div>
                             <small class="d-block text-success fw-semibold" th:text="${'Condição: ' + ac.condicaoAnimal}"></small>
                             <small class="d-block text-muted" th:text="${ac.observacoes}"></small>
-                            <small class="text-secondary" th:text="${'Responsável: ' + ac.responsavel.nome}"></small>
+                            <small class="text-secondary d-block" th:text="${'Responsável: ' + ac.responsavel.nome}"></small>
+
+                            <!-- Galeria de Fotos Anexadas (visível para Funcionário e Administrador) -->
+                            <div th:if="${!#lists.isEmpty(ac.fotos)}" class="mt-2 pt-2 border-top">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-info text-dark"
+                                          th:text="${#lists.size(ac.fotos) + (#lists.size(ac.fotos) == 1 ? ' foto anexada' : ' fotos anexadas')}"></span>
+                                    <button type="button"
+                                            class="btn btn-outline-primary btn-sm py-0 px-2"
+                                            th:data-acomp-id="${ac.id}"
+                                            th:data-titulo="${'Acompanhamento — ' + ac.solicitacao.animal.nome + ' (' + #temporals.format(ac.dataRegistro, 'dd/MM/yyyy') + ')'}"
+                                            onclick="abrirGaleriaAcompanhamento(this, 0)">
+                                        Visualizar fotos
+                                    </button>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2" th:id="${'galeria-acomp-' + ac.id}">
+                                    <a th:each="foto, iter : ${ac.fotos}"
+                                       th:href="@{'/uploads/acompanhamentos/' + ${foto}}"
+                                       th:data-src="@{'/uploads/acompanhamentos/' + ${foto}}"
+                                       th:data-acomp-id="${ac.id}"
+                                       th:data-index="${iter.index}"
+                                       th:data-titulo="${'Acompanhamento — ' + ac.solicitacao.animal.nome + ' (' + #temporals.format(ac.dataRegistro, 'dd/MM/yyyy') + ')'}"
+                                       onclick="abrirFotoModal(event, this)"
+                                       class="d-inline-block border rounded overflow-hidden shadow-sm foto-acomp-link"
+                                       style="width: 76px; height: 76px;"
+                                       title="Clique para ampliar a foto">
+                                        <img th:src="@{'/uploads/acompanhamentos/' + ${foto}}"
+                                             alt="Foto do acompanhamento"
+                                             style="width: 100%; height: 100%; object-fit: cover;">
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -463,7 +502,9 @@
 
         <!-- 4. Gerenciar Adotantes Cadastrados (UC01: Gerenciar Adotantes / RF02) -->
         <div class="card p-4 mb-4">
-            <h5 class="section-header mb-3">4. Adotantes Cadastrados no Sistema</h5>
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="section-header mb-0">4. Adotantes Cadastrados no Sistema</h5>
+            </div>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
                     <thead class="table-light">
@@ -475,7 +516,8 @@
                         <th>Data Nasc.</th>
                         <th>Telefone</th>
                         <th>Endereço</th>
-                        <th>Elegibilidade </th>
+                        <th>Elegibilidade</th>
+                        <th th:if="${isAdmin}">Ação</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -491,6 +533,13 @@
                             <span th:class="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'badge bg-success' : 'badge bg-danger'"
                                   th:text="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'Apto (>=18 e Completo)' : 'Inapto '"></span>
                         </td>
+                        <td th:if="${isAdmin}">
+                            <form th:action="@{'/adotantes/' + ${ad.id} + '/remover'}" method="post"
+                                  onsubmit="return confirm('Confirma a remoção deste adotante do sistema?');">
+                                <input type="hidden" name="adminId" th:value="${funcionarioLogado.id}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Remover</button>
+                            </form>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -503,7 +552,6 @@
                 <h5 class="section-header mb-0" style="border-left-color: #dc3545;">
                     5. Gerenciar Funcionários do Abrigo (Caso de Uso Exclusivo do Administrador — RF11 / RN09)
                 </h5>
-                <span class="badge bg-danger">Acesso Restrito: ADMINISTRADOR</span>
             </div>
 
             <form th:action="@{/funcionarios/cadastrar}" method="post" class="row g-2 mb-3 p-3 bg-light rounded border">
@@ -579,6 +627,118 @@
 
 </div>
 
+<!-- Modal para visualização ampliada e navegação entre as fotos do acompanhamento -->
+<div class="modal fade" id="fotoAcompModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <div>
+                    <h6 class="modal-title fw-bold mb-0" id="fotoAcompModalTitulo">Foto do Acompanhamento</h6>
+                    <small class="text-muted" id="fotoAcompModalContador"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body text-center p-3">
+                <img id="fotoAcompModalImg" src="" alt="Foto ampliada" class="img-fluid rounded shadow-sm" style="max-height: 70vh;">
+            </div>
+            <div class="modal-footer py-2 d-flex justify-content-between align-items-center">
+                <div class="d-flex gap-2">
+                    <button type="button" id="btnFotoAnterior" class="btn btn-sm btn-outline-secondary" onclick="navegarFotoModal(-1)">← Anterior</button>
+                    <button type="button" id="btnFotoProxima" class="btn btn-sm btn-outline-secondary" onclick="navegarFotoModal(1)">Próxima →</button>
+                </div>
+                <a id="btnAbrirFotoNovaAba" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">
+                    Abrir em nova aba
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let galeriaAtualUrls = [];
+    let galeriaAtualIndice = 0;
+    let galeriaAtualTitulo = '';
+
+    function renderizarFotoModal() {
+        if (!galeriaAtualUrls.length) return;
+        const url = galeriaAtualUrls[galeriaAtualIndice];
+        document.getElementById('fotoAcompModalImg').src = url;
+        document.getElementById('fotoAcompModalTitulo').textContent = galeriaAtualTitulo;
+        document.getElementById('btnAbrirFotoNovaAba').href = url;
+        document.getElementById('fotoAcompModalContador').textContent =
+            'Foto ' + (galeriaAtualIndice + 1) + ' de ' + galeriaAtualUrls.length;
+
+        const mostrarNav = galeriaAtualUrls.length > 1;
+        document.getElementById('btnFotoAnterior').style.display = mostrarNav ? 'inline-block' : 'none';
+        document.getElementById('btnFotoProxima').style.display = mostrarNav ? 'inline-block' : 'none';
+    }
+
+    function navegarFotoModal(delta) {
+        if (!galeriaAtualUrls.length) return;
+        galeriaAtualIndice = (galeriaAtualIndice + delta + galeriaAtualUrls.length) % galeriaAtualUrls.length;
+        renderizarFotoModal();
+    }
+
+    function abrirGaleriaPorId(acompId, titulo, indiceInicial) {
+        const container = document.getElementById('galeria-acomp-' + acompId);
+        if (!container) return;
+        const links = Array.from(container.querySelectorAll('.foto-acomp-link'));
+        galeriaAtualUrls = links.map(l => l.getAttribute('data-src')).filter(Boolean);
+        if (!galeriaAtualUrls.length) return;
+        galeriaAtualIndice = Math.max(0, Math.min(indiceInicial || 0, galeriaAtualUrls.length - 1));
+        galeriaAtualTitulo = titulo || 'Foto do Acompanhamento';
+        renderizarFotoModal();
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('fotoAcompModal'));
+        modal.show();
+    }
+
+    function abrirGaleriaAcompanhamento(btnEl, indiceInicial) {
+        abrirGaleriaPorId(
+            btnEl.getAttribute('data-acomp-id'),
+            btnEl.getAttribute('data-titulo'),
+            indiceInicial
+        );
+    }
+
+    function abrirFotoModal(event, linkEl) {
+        event.preventDefault();
+        const acompId = linkEl.getAttribute('data-acomp-id');
+        const idx = parseInt(linkEl.getAttribute('data-index') || '0', 10);
+        const titulo = linkEl.getAttribute('data-titulo') || 'Foto do Acompanhamento';
+        abrirGaleriaPorId(acompId, titulo, idx);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const inputFotos = document.getElementById('inputFotosAcomp');
+        const preview = document.getElementById('previewFotosAcomp');
+        if (!inputFotos || !preview) return;
+
+        inputFotos.addEventListener('change', function () {
+            preview.innerHTML = '';
+            const arquivos = Array.from(inputFotos.files || []);
+            arquivos.forEach(function (file) {
+                if (!file.type || !file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'border rounded overflow-hidden shadow-sm';
+                    wrap.style.width = '60px';
+                    wrap.style.height = '60px';
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.alt = file.name;
+                    img.title = file.name;
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.objectFit = 'cover';
+                    wrap.appendChild(img);
+                    preview.appendChild(wrap);
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+    });
+</script>
 </body>
 </html>

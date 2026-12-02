@@ -10,4 +10,6 @@ import java.util.List;
 public interface AcompanhamentoRepository extends JpaRepository<Acompanhamento, Long> {
 
     List<Acompanhamento> findBySolicitacaoIdOrderByDataRegistroDesc(Long solicitacaoId);
+
+    List<Acompanhamento> findAllByOrderByIdDesc();
 }
