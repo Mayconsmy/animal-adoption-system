@@ -161,11 +161,11 @@ html.theme-transitioning .hero-logo {
     border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
-/* Destaque circular branco no logo principal durante modo Dark (logo tem traços pretos) */
+/* Destaque circular branco sutil no logo principal durante modo Dark */
 [data-bs-theme="dark"] .hero-logo {
     background-color: #ffffff;
     border-radius: 50%;
-    padding: 8px;
+    padding: 2px;
 }
 
 /* Botão de alternância de tema na barra superior */
