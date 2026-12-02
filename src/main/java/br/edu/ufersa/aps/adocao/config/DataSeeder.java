@@ -75,7 +75,7 @@ public class DataSeeder {
                 "Maria Fernanda Oliveira",
                 "maria@email.com",
                 "123456",
-                "111.222.333-44",
+                "111.222.333-96",
                 LocalDate.of(1998, 5, 14),
                 "(84) 99911-2233",
                 "Rua das Acácias, 120, Nova Betânia, Mossoró-RN"
@@ -85,7 +85,7 @@ public class DataSeeder {
                 "João Pedro Santos",
                 "joao@email.com",
                 "123456",
-                "555.666.777-88",
+                "555.666.777-20",
                 LocalDate.of(1992, 9, 20),
                 "(84) 99822-3344",
                 "Av. Leste Oeste, 450, Centro, Mossoró-RN"
@@ -96,7 +96,7 @@ public class DataSeeder {
                 "Lucas Menor (16 anos - Teste RN04)",
                 "lucas.menor@email.com",
                 "123456",
-                "999.888.777-66",
+                "999.888.777-14",
                 LocalDate.now().minusYears(16),
                 "(84) 99777-6655",
                 "Rua Projetada, 45, Alto de São Manoel, Mossoró-RN"

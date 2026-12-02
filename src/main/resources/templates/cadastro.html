@@ -262,10 +262,50 @@
             return marcarEstado(cadEmail, EMAIL_REGEX.test(cadEmail.value.trim()));
         }
 
-        function validarCadCpf() {
-            const ok = validarCpfValor(cadCpf.value);
-            return marcarEstado(cadCpf, ok, 'erroCadCpf',
-                'CPF inválido. Informe um CPF válido com 11 dígitos.');
+        let ultimoCpfVerificado = '';
+        let ultimoResultadoCpf = null;
+
+        async function validarCadCpf() {
+            const valorAtual = cadCpf.value;
+            const digitos = (valorAtual || '').replace(/\D/g, '');
+
+            if (digitos.length !== 11) {
+                ultimoCpfVerificado = '';
+                ultimoResultadoCpf = null;
+                return marcarEstado(cadCpf, false, 'erroCadCpf',
+                    'O CPF deve conter exatamente 11 dígitos numéricos.');
+            }
+
+            if (!validarCpfValor(valorAtual)) {
+                ultimoCpfVerificado = '';
+                ultimoResultadoCpf = null;
+                return marcarEstado(cadCpf, false, 'erroCadCpf',
+                    'CPF inválido. Verifique os 11 dígitos informados.');
+            }
+
+            if (ultimoCpfVerificado === digitos && ultimoResultadoCpf !== null) {
+                return marcarEstado(cadCpf, ultimoResultadoCpf.disponivel, 'erroCadCpf', ultimoResultadoCpf.mensagem);
+            }
+
+            try {
+                const resp = await fetch('/api/adotantes/verificar-cpf?cpf=' + encodeURIComponent(digitos));
+                if (!resp.ok) {
+                    return marcarEstado(cadCpf, true);
+                }
+                const dados = await resp.json();
+                // Ignora resposta desatualizada se o usuário já mudou o campo
+                if ((cadCpf.value || '').replace(/\D/g, '') !== digitos) {
+                    return false;
+                }
+                ultimoCpfVerificado = digitos;
+                ultimoResultadoCpf = dados;
+                const validoEDisponivel = Boolean(dados.valido && dados.disponivel);
+                return marcarEstado(cadCpf, validoEDisponivel, 'erroCadCpf',
+                    dados.mensagem || 'Este CPF já está cadastrado no sistema.');
+            } catch (err) {
+                // Em caso de falha momentânea de rede, mantém a validação local e o back-end revalida no POST
+                return marcarEstado(cadCpf, true);
+            }
         }
 
         function validarCadData() {
@@ -291,11 +331,18 @@
 
         cadCpf.addEventListener('input', function () {
             cadCpf.value = aplicarMascaraCpf(cadCpf.value);
-            if (cadCpf.value.length === 14 || cadCpf.classList.contains('is-invalid')) {
+            const digitos = cadCpf.value.replace(/\D/g, '');
+            if (digitos !== ultimoCpfVerificado) {
+                ultimoCpfVerificado = '';
+                ultimoResultadoCpf = null;
+            }
+            if (digitos.length === 11 || cadCpf.classList.contains('is-invalid')) {
                 validarCadCpf();
+            } else {
+                cadCpf.classList.remove('is-valid', 'is-invalid');
             }
         });
-        cadCpf.addEventListener('blur', validarCadCpf);
+        cadCpf.addEventListener('blur', () => { validarCadCpf(); });
 
         cadTelefone.addEventListener('input', function () {
             cadTelefone.value = aplicarMascaraTelefone(cadTelefone.value);
@@ -313,18 +360,24 @@
         cadSenha.addEventListener('blur', validarCadSenha);
         cadEndereco.addEventListener('blur', validarCadEndereco);
 
-        formCadastro.addEventListener('submit', function (e) {
+        let enviandoFormulario = false;
+        formCadastro.addEventListener('submit', async function (e) {
+            if (enviandoFormulario) return;
+            e.preventDefault();
+
+            const cpfOk = await validarCadCpf();
             const validacoes = [
                 validarCadNome(),
                 validarCadEmail(),
-                validarCadCpf(),
+                cpfOk,
                 validarCadData(),
                 validarCadTelefone(),
                 validarCadSenha(),
                 validarCadEndereco()
             ];
-            if (validacoes.includes(false)) {
-                e.preventDefault();
+            if (!validacoes.includes(false)) {
+                enviandoFormulario = true;
+                formCadastro.submit();
             }
         });
     });

@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 public class AdocaoController {
@@ -155,6 +156,42 @@ public class AdocaoController {
             return "redirect:/";
         }
         return "cadastro";
+    }
+
+    @GetMapping("/api/adotantes/verificar-cpf")
+    @ResponseBody
+    public Map<String, Object> verificarCpf(@RequestParam String cpf) {
+        try {
+            String cpfFormatado = ValidadorCadastro.validarEFormatarCpf(cpf);
+            if (cpfJaCadastrado(cpfFormatado, null)) {
+                return Map.of(
+                        "valido", true,
+                        "disponivel", false,
+                        "mensagem", "Este CPF já está cadastrado no sistema."
+                );
+            }
+            return Map.of(
+                    "valido", true,
+                    "disponivel", true,
+                    "mensagem", "CPF válido e disponível."
+            );
+        } catch (RegraNegocioException e) {
+            return Map.of(
+                    "valido", false,
+                    "disponivel", false,
+                    "mensagem", e.getMessage()
+            );
+        }
+    }
+
+    private boolean cpfJaCadastrado(String cpfFormatado, Long ignorarAdotanteId) {
+        String digitosAlvo = cpfFormatado.replaceAll("\\D", "");
+        return adotanteRepo.findAll().stream()
+                .filter(a -> ignorarAdotanteId == null || !a.getId().equals(ignorarAdotanteId))
+                .map(Adotante::getCpf)
+                .filter(c -> c != null && !c.isBlank())
+                .map(c -> c.replaceAll("\\D", ""))
+                .anyMatch(digitosAlvo::equals);
     }
 
     @PostMapping("/login")
@@ -315,8 +352,8 @@ public class AdocaoController {
                     || funcionarioRepo.findByEmailIgnoreCase(emailValidado).isPresent()) {
                 throw new RegraNegocioException("RF02", "Já existe um usuário cadastrado com este e-mail.");
             }
-            if (adotanteRepo.findByCpf(cpfFormatado).isPresent()) {
-                throw new RegraNegocioException("RF02", "Já existe um adotante cadastrado com este CPF.");
+            if (cpfJaCadastrado(cpfFormatado, null)) {
+                throw new RegraNegocioException("RF02", "Este CPF já está cadastrado no sistema.");
             }
 
             Adotante novo = adotanteRepo.save(new Adotante(
@@ -356,8 +393,7 @@ public class AdocaoController {
             if (endereco == null || endereco.trim().length() < 5) {
                 throw new RegraNegocioException("VALIDACAO", "Informe o endereço completo.");
             }
-            var existentePorCpf = adotanteRepo.findByCpf(cpfFormatado);
-            if (existentePorCpf.isPresent() && !existentePorCpf.get().getId().equals(adotanteId)) {
+            if (cpfJaCadastrado(cpfFormatado, adotanteId)) {
                 throw new RegraNegocioException("RF02", "Já existe outro adotante cadastrado com este CPF.");
             }
 
