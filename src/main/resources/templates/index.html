@@ -47,11 +47,7 @@
                 <span>🌙</span>
             </button>
 
-            <!-- Botão Resetar Demo e Logout -->
-            <form th:action="@{/demo/reset}" method="post"
-                  onsubmit="return confirm('Restaurar o banco de dados para o estado inicial da demonstração (Seed)?');">
-                <button type="submit" class="btn btn-sm btn-outline-secondary text-light">Resetar Demo</button>
-            </form>
+            <!-- Botão Logout -->
             <form th:action="@{/logout}" method="post">
                 <button type="submit" class="btn btn-sm btn-danger fw-semibold">Sair (Trocar Conta)</button>
             </form>

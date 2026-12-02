@@ -149,6 +149,14 @@ public class AdocaoController {
         return "login";
     }
 
+    @GetMapping("/cadastro")
+    public String telaCadastro(HttpSession session) {
+        if (session.getAttribute("usuarioLogadoId") != null) {
+            return "redirect:/";
+        }
+        return "cadastro";
+    }
+
     @PostMapping("/login")
     public String autenticar(@RequestParam String email,
                              @RequestParam String senha,
@@ -324,7 +332,7 @@ public class AdocaoController {
             return "redirect:/";
         } catch (RegraNegocioException e) {
             redirect.addFlashAttribute("msgErro", "[" + e.getCodigoRegra() + "] " + e.getMessage());
-            return autoLogin ? "redirect:/login" : "redirect:/";
+            return autoLogin ? "redirect:/cadastro" : "redirect:/";
         }
     }
 
