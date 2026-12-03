@@ -531,7 +531,7 @@
                         <td><small th:text="${(ad.endereco != null and !ad.endereco.isBlank()) ? ad.endereco : '—'}"></small></td>
                         <td>
                             <span th:class="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'badge bg-success' : 'badge bg-danger'"
-                                  th:text="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'Apto (>=18 e Completo)' : 'Inapto '"></span>
+                                  th:text="${ad.ehMaiorDeIdade() and ad.possuiCadastroCompleto()} ? 'Apto' : 'Inapto '"></span>
                         </td>
                         <td th:if="${isAdmin}">
                             <form th:action="@{'/adotantes/' + ${ad.id} + '/remover'}" method="post"
@@ -556,7 +556,10 @@
 
             <form th:action="@{/funcionarios/cadastrar}" method="post" class="row g-2 mb-3 p-3 bg-light rounded border">
                 <input type="hidden" name="adminId" th:value="${funcionarioLogado.id}">
-                <div class="col-12"><strong class="small">Cadastrar Novo Funcionário ou Administrador</strong></div>
+                <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-1">
+                    <strong class="small">Cadastrar Novo Funcionário ou Administrador</strong>
+                    <small class="text-muted">A senha será gerada automaticamente (hash PBKDF2-SHA256) e enviada ao e-mail informado.</small>
+                </div>
                 <div class="col-md-3">
                     <input type="text" name="nome" class="form-control form-control-sm" placeholder="Nome Completo *" required>
                 </div>
@@ -576,10 +579,7 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <input type="password" name="senha" class="form-control form-control-sm" value="123456" placeholder="Senha Inicial *" required>
-                </div>
-                <div class="col-md-3">
-                    <button type="submit" class="btn btn-sm btn-danger w-100 fw-semibold">+ Cadastrar Funcionário</button>
+                    <button type="submit" class="btn btn-sm btn-danger w-100 fw-semibold">+ Cadastrar e Enviar Senha</button>
                 </div>
             </form>
 

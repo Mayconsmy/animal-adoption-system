@@ -5,12 +5,14 @@ import br.edu.ufersa.aps.adocao.domain.entity.*;
 import br.edu.ufersa.aps.adocao.domain.enums.PerfilUsuario;
 import br.edu.ufersa.aps.adocao.domain.enums.PorteAnimal;
 import br.edu.ufersa.aps.adocao.domain.exception.RegraNegocioException;
+import br.edu.ufersa.aps.adocao.domain.security.SenhaHashUtil;
 import br.edu.ufersa.aps.adocao.domain.validation.ValidadorCadastro;
 import br.edu.ufersa.aps.adocao.repository.AdotanteRepository;
 import br.edu.ufersa.aps.adocao.repository.FuncionarioRepository;
 import br.edu.ufersa.aps.adocao.service.AcompanhamentoService;
 import br.edu.ufersa.aps.adocao.service.AdocaoService;
 import br.edu.ufersa.aps.adocao.service.AnimalService;
+import br.edu.ufersa.aps.adocao.service.EmailService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -37,6 +39,7 @@ public class AdocaoController {
     private final AdocaoService adocaoService;
     private final AnimalService animalService;
     private final AcompanhamentoService acompanhamentoService;
+    private final EmailService emailService;
     private final AdotanteRepository adotanteRepo;
     private final FuncionarioRepository funcionarioRepo;
     private final DataSeeder dataSeeder;
@@ -44,12 +47,14 @@ public class AdocaoController {
     public AdocaoController(AdocaoService adocaoService,
                             AnimalService animalService,
                             AcompanhamentoService acompanhamentoService,
+                            EmailService emailService,
                             AdotanteRepository adotanteRepo,
                             FuncionarioRepository funcionarioRepo,
                             DataSeeder dataSeeder) {
         this.adocaoService = adocaoService;
         this.animalService = animalService;
         this.acompanhamentoService = acompanhamentoService;
+        this.emailService = emailService;
         this.adotanteRepo = adotanteRepo;
         this.funcionarioRepo = funcionarioRepo;
         this.dataSeeder = dataSeeder;
@@ -621,21 +626,26 @@ public class AdocaoController {
     public String rotaCadastrarFuncionario(@RequestParam long adminId,
                                            @RequestParam String nome,
                                            @RequestParam String email,
-                                           @RequestParam(defaultValue = "123456") String senha,
                                            @RequestParam String matricula,
                                            @RequestParam String cargo,
                                            @RequestParam(defaultValue = "FUNCIONARIO") PerfilUsuario perfil,
                                            RedirectAttributes redirect) {
         try {
+            String emailValidado = ValidadorCadastro.validarEFormatarEmail(email);
+            String senhaGerada = SenhaHashUtil.gerarSenhaTemporaria(10);
             PerfilUsuario perfilEfetivo = (perfil == PerfilUsuario.ADMINISTRADOR)
                     ? PerfilUsuario.ADMINISTRADOR
                     : PerfilUsuario.FUNCIONARIO;
+
             Funcionario novo = cadastrarFuncionario(
                     adminId,
-                    new Funcionario(nome.trim(), email.trim(), senha, matricula.trim(), cargo.trim(), perfilEfetivo)
+                    new Funcionario(nome.trim(), emailValidado, senhaGerada, matricula.trim(), cargo.trim(), perfilEfetivo)
             );
+            EmailService.ResultadoEnvio envio = emailService.enviarCredenciaisNovoFuncionario(novo, senhaGerada);
+
             redirect.addFlashAttribute("msgSucesso",
-                    "Funcionário '" + novo.getNome() + "' [" + novo.getMatricula() + "] cadastrado com perfil " + novo.getPerfil() + ".");
+                    "Funcionário '" + novo.getNome() + "' [" + novo.getMatricula() + "] cadastrado com perfil "
+                            + novo.getPerfil() + ". " + envio.detalhe());
         } catch (RegraNegocioException e) {
             redirect.addFlashAttribute("msgErro", "[" + e.getCodigoRegra() + "] " + e.getMessage());
         }

@@ -1,6 +1,7 @@
 package br.edu.ufersa.aps.adocao.domain.entity;
 
 import br.edu.ufersa.aps.adocao.domain.enums.PerfilUsuario;
+import br.edu.ufersa.aps.adocao.domain.security.SenhaHashUtil;
 import jakarta.persistence.*;
 
 @Entity
@@ -18,7 +19,7 @@ public abstract class Usuario {
     @Column(nullable = false, unique = true)
     protected String email;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String senhaHash;
 
     @Enumerated(EnumType.STRING)
@@ -28,10 +29,10 @@ public abstract class Usuario {
     protected Usuario() {
     }
 
-    protected Usuario(String nome, String email, String senhaHash, PerfilUsuario perfil) {
+    protected Usuario(String nome, String email, String senha, PerfilUsuario perfil) {
         this.nome = nome;
         this.email = email;
-        this.senhaHash = senhaHash;
+        this.senhaHash = SenhaHashUtil.gerarHash(senha);
         this.perfil = perfil;
     }
 
@@ -39,7 +40,7 @@ public abstract class Usuario {
         if (this.email == null || this.senhaHash == null) {
             return false;
         }
-        return this.email.equalsIgnoreCase(email) && this.senhaHash.equals(senha);
+        return this.email.equalsIgnoreCase(email) && SenhaHashUtil.verificar(senha, this.senhaHash);
     }
 
     public PerfilUsuario getPerfil() {
@@ -75,7 +76,7 @@ public abstract class Usuario {
     }
 
     public void setSenhaHash(String senhaHash) {
-        this.senhaHash = senhaHash;
+        this.senhaHash = SenhaHashUtil.gerarHash(senhaHash);
     }
 
     public void setPerfil(PerfilUsuario perfil) {

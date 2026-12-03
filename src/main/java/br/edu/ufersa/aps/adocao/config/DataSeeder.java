@@ -3,6 +3,7 @@ package br.edu.ufersa.aps.adocao.config;
 import br.edu.ufersa.aps.adocao.domain.entity.*;
 import br.edu.ufersa.aps.adocao.domain.enums.PerfilUsuario;
 import br.edu.ufersa.aps.adocao.domain.enums.PorteAnimal;
+import br.edu.ufersa.aps.adocao.domain.security.SenhaHashUtil;
 import br.edu.ufersa.aps.adocao.repository.*;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
@@ -36,6 +37,27 @@ public class DataSeeder {
     public void init() {
         if (funcionarioRepo.count() == 0 && animalRepo.count() == 0) {
             popularDadosDemonstracao();
+        } else {
+            migrarSenhasLegadasParaHash();
+        }
+    }
+
+    /**
+     * Garante que todos os usuários já persistidos no banco local tenham suas senhas
+     * convertidas para o formato de hash criptográfico PBKDF2-HMAC-SHA256.
+     */
+    private void migrarSenhasLegadasParaHash() {
+        for (Funcionario fn : funcionarioRepo.findAll()) {
+            if (!SenhaHashUtil.estaHasheada(fn.getSenhaHash())) {
+                fn.setSenhaHash(fn.getSenhaHash());
+                funcionarioRepo.save(fn);
+            }
+        }
+        for (Adotante ad : adotanteRepo.findAll()) {
+            if (!SenhaHashUtil.estaHasheada(ad.getSenhaHash())) {
+                ad.setSenhaHash(ad.getSenhaHash());
+                adotanteRepo.save(ad);
+            }
         }
     }
 
