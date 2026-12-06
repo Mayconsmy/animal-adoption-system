@@ -1,10 +1,10 @@
-# ♿ Declaração de Acessibilidade — PataViva
+# Declaração de Acessibilidade — PataViva
 
 O projeto **PataViva (Sistema de Adoção de Animais — UFERSA)** busca oferecer uma interface web clara, responsiva e acessível para todos os perfis de usuários (**Adotantes**, **Funcionários** e **Administradores**), em computadores e dispositivos móveis.
 
 ---
 
-## 🎯 Compromisso com Acessibilidade
+## Compromisso com Acessibilidade
 
 Nossa interface (construída com **Thymeleaf** e **Bootstrap 5**) procura seguir boas práticas inspiradas nas diretrizes **WCAG 2.1 (Nível AA)**:
 
@@ -15,14 +15,14 @@ Nossa interface (construída com **Thymeleaf** e **Bootstrap 5**) procura seguir
 
 ---
 
-## 🖥️ Ambientes Testados
+## Ambientes Testados
 
 * **Navegadores Desktop:** Google Chrome, Mozilla Firefox e Microsoft Edge (Linux e Windows).
 * **Dispositivos Móveis:** Chrome (Android) e Safari (iOS) em `https://mayconsoares.g4.dep.ufersa.dev.br`.
 
 ---
 
-## ⚠️ Limitações Conhecidas
+## Limitações Conhecidas
 
 Por tratar-se de um projeto acadêmico desenvolvido dentro do escopo da disciplina de Análise e Projeto de Sistemas (UFERSA), algumas melhorias de acessibilidade ainda estão planejadas para versões futuras:
 
@@ -32,7 +32,7 @@ Por tratar-se de um projeto acadêmico desenvolvido dentro do escopo da discipli
 
 ---
 
-## 📩 Como Reportar Barreiras de Acessibilidade
+## Como Reportar Barreiras de Acessibilidade
 
 Se você encontrar qualquer barreira de acessibilidade ao utilizar o **PataViva**, avise os mantenedores:
 
