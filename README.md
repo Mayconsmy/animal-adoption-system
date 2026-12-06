@@ -1,4 +1,4 @@
-# 🐾 Sistema de Adoção de Animais
+# Sistema de Adoção de Animais
 
 Projeto final da disciplina **Análise e Projeto de Sistemas Orientado a Objetos (UFERSA)** — Prof. José Ferdinandy Silva Chagas.
 
@@ -6,7 +6,7 @@ O sistema gerencia de ponta a ponta o processo de adoção responsável de anima
 
 ---
 
-## 🛠️ Stack Tecnológica e Ferramentas
+## Stack Tecnológica e Ferramentas
 
 * **Linguagem:** Java 17 / 21 LTS
 * **Framework Back-end & Web:** Spring Boot 3.3.5 (Spring Web, Spring Data JPA, Validation, Thymeleaf + Bootstrap 5)
@@ -17,7 +17,7 @@ O sistema gerencia de ponta a ponta o processo de adoção responsável de anima
 
 ---
 
-## 🚀 Como Executar o Projeto (Local ou AWS EC2)
+## Como Executar o Projeto (Local ou AWS EC2)
 
 ### Opção 1: Via Docker Compose (Recomendado — Local ou AWS EC2)
 ```bash
@@ -36,7 +36,7 @@ mvn spring-boot:run
 mvn test
 ```
 
-### 👥 Usuários e Dados de Demonstração (Seed Automático)
+### Usuários e Dados de Demonstração (Seed Automático)
 Ao iniciar o sistema (ou ao clicar no botão **"🔄 Resetar Demo (Seed)"** na barra superior), o `DataSeeder` popula automaticamente:
 * **Administrador e Funcionário (`senha: 123456`):**
   * `ana.abrigo@ufersa.edu.br` — Ana Clara Souza (`FUNC-2026-01` · Perfil: **`ADMINISTRADOR`**)
@@ -50,14 +50,14 @@ Ao iniciar o sistema (ou ao clicar no botão **"🔄 Resetar Demo (Seed)"** na b
 
 ---
 
-## 📂 Estrutura de Documentação e Artefatos
+## Estrutura de Documentação e Artefatos
 
-* 📄 **[Especificação de Requisitos (Etapa 1)](docs/requisitos.md)** — Contextualização, objetivos, atores, requisitos funcionais (`RF01`–`RF10`) e regras de negócio (`RN01`–`RN08`).
-* 📄 **[Modelagem de Análise (Etapa 2)](docs/modelagem_analise.md)** — Diagrama de Casos de Uso (`UC01`), descrições textuais detalhadas (*Solicitar Adoção* e *Analisar Solicitação*), Diagrama de Classes de Análise (`CA01`) e Matriz de Rastreabilidade.
-* 📄 **[Modelagem de Projeto (Etapa 3)](docs/modelagem_projeto.md)** — Arquitetura em camadas, Classes de Projeto (`CP01` e `CP02`), Diagramas de Sequência (`SD01` e `SD02`), Diagrama de Atividades (`AD01`), Máquinas de Estados (`SM01` e `SM02`) e Princípios OO/SOLID aplicados.
-* 📄 **[Implementação e Mapa UML ↔ Código (Etapa 4)](docs/implementacao.md)** — Tecnologias, árvore de pacotes, mapa completo de correspondência UML ↔ Java e guia de deploy Docker/EC2.
-* 📄 **[Verificação, Validação e Matriz Final (Etapa 5)](docs/testes_validacao.md)** — 10 cenários de teste funcional (`CT01`–`CT10`), auditoria modelos × código, limitações e matriz final de rastreabilidade.
-* 🖼️ **[Diagramas UML (Astah)](astah-diagramas/imagens/)**
+* **[Especificação de Requisitos (Etapa 1)](docs/requisitos.md)** — Contextualização, objetivos, atores, requisitos funcionais (`RF01`–`RF10`) e regras de negócio (`RN01`–`RN08`).
+* **[Modelagem de Análise (Etapa 2)](docs/modelagem_analise.md)** — Diagrama de Casos de Uso (`UC01`), descrições textuais detalhadas (*Solicitar Adoção* e *Analisar Solicitação*), Diagrama de Classes de Análise (`CA01`) e Matriz de Rastreabilidade.
+* **[Modelagem de Projeto (Etapa 3)](docs/modelagem_projeto.md)** — Arquitetura em camadas, Classes de Projeto (`CP01` e `CP02`), Diagramas de Sequência (`SD01` e `SD02`), Diagrama de Atividades (`AD01`), Máquinas de Estados (`SM01` e `SM02`) e Princípios OO/SOLID aplicados.
+* **[Implementação e Mapa UML ↔ Código (Etapa 4)](docs/implementacao.md)** — Tecnologias, árvore de pacotes, mapa completo de correspondência UML ↔ Java e guia de deploy Docker/EC2.
+* **[Verificação, Validação e Matriz Final (Etapa 5)](docs/testes_validacao.md)** — 10 cenários de teste funcional (`CT01`–`CT10`), auditoria modelos × código, limitações e matriz final de rastreabilidade.
+* **[Diagramas UML (Astah)](astah-diagramas/imagens/)**
   * `UC01` — Diagrama de Casos de Uso
   * `CA01` — Diagrama de Classes de Análise
   * `CP01` — Diagrama de Classes de Projeto (Domínio)
@@ -67,11 +67,11 @@ Ao iniciar o sistema (ou ao clicar no botão **"🔄 Resetar Demo (Seed)"** na b
   * `AD01` — Diagrama de Atividades: Processo de Adoção de Animais
   * `SM01` — Diagrama de Máquina de Estados: `SolicitacaoAdocao`
   * `SM02` — Diagrama de Máquina de Estados: `Animal`
-* 📋 **[Planejamento e Tasks por Etapa](tasks/00_visao_geral_e_cronograma.md)**
+* **[Planejamento e Tasks por Etapa](tasks/00_visao_geral_e_cronograma.md)**
 
 ---
 
-## 📌 Status das Etapas
+## Status das Etapas
 
 - [x] **Etapa 1 — Levantamento e Análise de Requisitos** ([docs/requisitos.md](docs/requisitos.md))
 - [x] **Etapa 2 — Modelagem de Análise** ([docs/modelagem_analise.md](docs/modelagem_analise.md))
