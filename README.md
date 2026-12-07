@@ -78,4 +78,4 @@ Ao iniciar o sistema (ou ao clicar no botão **"🔄 Resetar Demo (Seed)"** na b
 - [x] **Etapa 3 — Modelagem de Projeto** ([docs/modelagem_projeto.md](docs/modelagem_projeto.md))
 - [x] **Etapa 4 — Implementação do Sistema** ([docs/implementacao.md](docs/implementacao.md))
 - [x] **Etapa 5 — Verificação e Validação** ([docs/testes_validacao.md](docs/testes_validacao.md))
-- [ ] **Etapa 6 — Relatório Técnico e Apresentação**
+- [x] **Etapa 6 — Relatório Técnico e Apresentação**
